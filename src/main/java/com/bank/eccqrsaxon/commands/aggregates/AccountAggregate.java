@@ -11,7 +11,7 @@ import org.axonframework.messaging.commandhandling.annotation.CommandHandler;
 import org.axonframework.messaging.eventhandling.gateway.EventAppender;
 
 @Slf4j
-@EventSourced(tagKey = "accountId", idType = String.class)
+@EventSourced(tagKey = "accountId", idType = String.class) //axon
 public class AccountAggregate {
 
     private String accountId;

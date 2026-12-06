@@ -1,7 +1,9 @@
 package com.bank.eccqrsaxon.commands.controllers;
 
 import com.bank.eccqrsaxon.commands.commands.AddAccountCommand;
+import com.bank.eccqrsaxon.commands.commands.CreditAccountCommand;
 import com.bank.eccqrsaxon.commands.dtos.AddNewAccountRequestDTO;
+import com.bank.eccqrsaxon.commands.dtos.CreditAccountRequestDTO;
 import lombok.RequiredArgsConstructor;
 import org.axonframework.messaging.commandhandling.gateway.CommandGateway;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -33,6 +35,19 @@ public class AccountCommandController {
         return commandGateway.send(command)
                 .getResultMessage()
                 .thenApply(_ -> id);
+    }
+
+    @PostMapping("/credit")
+    public CompletableFuture<String> creditAccount(
+            @RequestBody CreditAccountRequestDTO request
+    ) {
+        CreditAccountCommand command = new CreditAccountCommand(
+                request.accountId(), request.amount(), request.currency()
+        );
+
+        return commandGateway.send(command)
+                .getResultMessage()
+                .thenApply(_ -> request.accountId());
     }
 
     // Debug only: reads the raw rows of the Axon event table and decodes the JSON
