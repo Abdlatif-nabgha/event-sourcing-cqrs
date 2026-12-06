@@ -3,6 +3,7 @@ package com.bank.eccqrsaxon.commands.aggregates;
 import com.bank.eccqrsaxon.commands.commands.AddAccountCommand;
 import com.bank.eccqrsaxon.commands.commands.CreditAccountCommand;
 import com.bank.eccqrsaxon.enums.AccountStatus;
+import com.bank.eccqrsaxon.events.AccountActivatedEvent;
 import com.bank.eccqrsaxon.events.AccountCreatedEvent;
 import com.bank.eccqrsaxon.events.AccountCreditedEvent;
 import lombok.extern.slf4j.Slf4j;
@@ -36,6 +37,11 @@ public class AccountAggregate {
                 command.initialBalance(),
                 AccountStatus.CREATED,
                 command.currency()
+        ));
+
+        eventAppender.append(new AccountActivatedEvent(
+                command.accountId(),
+                AccountStatus.ACTIVATED
         ));
     }
 
