@@ -13,7 +13,7 @@ import org.axonframework.messaging.commandhandling.annotation.CommandHandler;
 import org.axonframework.messaging.eventhandling.gateway.EventAppender;
 
 @Slf4j
-@EventSourced(tagKey = "accountId", idType = String.class) //axon
+@EventSourced(tagKey = "accountId", idType = String.class)
 public class AccountAggregate {
 
     private String accountId;
@@ -21,52 +21,53 @@ public class AccountAggregate {
     private AccountStatus status;
 
     @EntityCreator
-    public AccountAggregate() {} // for axon
+    public AccountAggregate() {} // for Axon
+
+    // ---------- Decision functions (commands) ----------
 
     @CommandHandler
-    public static void handler(AddAccountCommand command, EventAppender eventAppender) {
+    public static void createAccount(AddAccountCommand command, EventAppender eventAppender) {
         log.info("############ AddAccountCommand received ############");
-        if (command.initialBalance() < 0) throw new IllegalArgumentException("Balance must be positive");
+        if (command.initialBalance() < 0) {
+            throw new IllegalArgumentException("Initial balance must not be negative");
+        }
+        eventAppender.append(new AccountCreatedEvent(
+                command.accountId(),
+                command.initialBalance(),
+                AccountStatus.CREATED,
+                command.currency()
+        ));
+    }
 
-        eventAppender.append(
-                new AccountCreatedEvent(
-                        command.accountId(),
-                        command.initialBalance(),
-                        AccountStatus.CREATED,
-                        command.currency()
-                )
-        );
-    } // decision function
+    @CommandHandler
+    public void creditAccount(CreditAccountCommand command, EventAppender eventAppender) {
+        log.info("############ CreditAccountCommand received ############");
+        if (status != AccountStatus.ACTIVATED) {
+            throw new IllegalArgumentException("The account " + command.accountId() + " is not activated");
+        }
+        if (command.amount() <= 0) {
+            throw new IllegalArgumentException("Amount must be positive");
+        }
+        eventAppender.append(new AccountCreditedEvent(
+                command.accountId(),
+                command.amount(),
+                command.currency()
+        ));
+    }
+
+    // ---------- Evolution functions (events) ----------
 
     @EventSourcingHandler
-    public void on(AccountCreatedEvent event) { // evolution function
+    public void onAccountCreated(AccountCreatedEvent event) {
         log.info("############## AccountCreatedEvent occurred ###########");
         this.accountId = event.accountId();
         this.balance = event.initialBalance();
         this.status = event.status();
     }
 
-
-    @CommandHandler
-    public void handle(CreditAccountCommand command, EventAppender eventAppender) {
-        log.info("############ CreditAccountCommand received ############");
-        if (!this.status.equals(AccountStatus.ACTIVATED)) throw new IllegalArgumentException("the account " +command.accountId() +" is not activated");
-        if (command.amount() < 0) throw new IllegalArgumentException("amount must be positive");
-
-        eventAppender.append(
-                new AccountCreditedEvent(
-                        command.accountId(),
-                        command.amount(),
-                        command.currency()
-                )
-        );
-    } // decision function
-
-
     @EventSourcingHandler
-    public void on(AccountCreditedEvent event) { // evolution function
+    public void onAccountCredited(AccountCreditedEvent event) {
         log.info("############## AccountCreditedEvent occurred ###########");
-        this.accountId = event.accountId();
         this.balance += event.amount();
     }
 }
