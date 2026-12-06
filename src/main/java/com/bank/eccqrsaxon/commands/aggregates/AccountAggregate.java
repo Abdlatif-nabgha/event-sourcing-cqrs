@@ -1,8 +1,10 @@
 package com.bank.eccqrsaxon.commands.aggregates;
 
 import com.bank.eccqrsaxon.commands.commands.AddAccountCommand;
+import com.bank.eccqrsaxon.commands.commands.CreditAccountCommand;
 import com.bank.eccqrsaxon.enums.AccountStatus;
 import com.bank.eccqrsaxon.events.AccountCreatedEvent;
+import com.bank.eccqrsaxon.events.AccountCreditedEvent;
 import lombok.extern.slf4j.Slf4j;
 import org.axonframework.eventsourcing.annotation.EventSourcingHandler;
 import org.axonframework.eventsourcing.annotation.reflection.EntityCreator;
@@ -36,7 +38,6 @@ public class AccountAggregate {
         );
     } // decision function
 
-
     @EventSourcingHandler
     public void on(AccountCreatedEvent event) { // evolution function
         log.info("############## AccountCreatedEvent occurred ###########");
@@ -45,4 +46,27 @@ public class AccountAggregate {
         this.status = event.status();
     }
 
+
+    @CommandHandler
+    public void handle(CreditAccountCommand command, EventAppender eventAppender) {
+        log.info("############ CreditAccountCommand received ############");
+        if (!this.status.equals(AccountStatus.ACTIVATED)) throw new IllegalArgumentException("the account " +command.accountId() +" is not activated");
+        if (command.amount() < 0) throw new IllegalArgumentException("amount must be positive");
+
+        eventAppender.append(
+                new AccountCreditedEvent(
+                        command.accountId(),
+                        command.amount(),
+                        command.currency()
+                )
+        );
+    } // decision function
+
+
+    @EventSourcingHandler
+    public void on(AccountCreditedEvent event) { // evolution function
+        log.info("############## AccountCreditedEvent occurred ###########");
+        this.accountId = event.accountId();
+        this.balance += event.amount();
+    }
 }
